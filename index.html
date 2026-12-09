@@ -1,0 +1,223 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BizManager</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f9;color:#172033;font-family:Arial,sans-serif}
+header{background:#172554;color:white;padding:22px 18px}
+header h2{margin:0}
+header p{color:#cbd5e1;margin:6px 0 0}
+nav{display:flex;overflow:auto;background:white;padding:10px;gap:7px;position:sticky;top:0;z-index:2}
+nav button{border:0;background:#eef2ff;padding:12px;border-radius:10px;white-space:nowrap}
+nav button.active{background:#172554;color:white}
+main{padding:16px;max-width:700px;margin:auto}
+.page{display:none}
+.page.active{display:block}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:white;padding:17px;border-radius:14px;margin-bottom:12px;box-shadow:0 2px 8px #00000008}
+.card small{color:#64748b}
+.card h2{margin:10px 0 0;color:#172554}
+h3{margin-top:8px}
+input{width:100%;padding:13px;border:1px solid #dbe1eb;border-radius:9px;margin:7px 0 13px;font-size:15px}
+label{font-size:13px;font-weight:bold}
+.action{width:100%;padding:14px;border:0;border-radius:10px;background:#172554;color:white;font-weight:bold;font-size:15px}
+.item{background:white;padding:14px;border-radius:12px;margin:10px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.item small{display:block;color:#64748b;margin-top:5px}
+.delete{border:0;background:#fee2e2;color:#b91c1c;padding:9px;border-radius:8px}
+.empty{color:#64748b;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+<h2>📊 BizManager</h2>
+<p>Your business, under control.</p>
+</header>
+
+<nav>
+<button class="active" onclick="showPage('dashboard',this)">🏠 Home</button>
+<button onclick="showPage('products',this)">📦 Products</button>
+<button onclick="showPage('sales',this)">💰 Sales</button>
+<button onclick="showPage('expenses',this)">💸 Expenses</button>
+</nav>
+
+<main>
+
+<section id="dashboard" class="page active">
+<h3>Business Overview</h3>
+<div class="cards">
+<div class="card"><small>Total Revenue</small><h2 id="revenue">₹0</h2></div>
+<div class="card"><small>Total Expenses</small><h2 id="expenseTotal">₹0</h2></div>
+<div class="card"><small>Estimated Profit</small><h2 id="profit">₹0</h2></div>
+<div class="card"><small>Products in Stock</small><h2 id="stock">0</h2></div>
+</div>
+<div class="card">
+<h3>Welcome to BizManager 👋</h3>
+<p>Manage your products, sales and expenses in one place.</p>
+</div>
+</section>
+
+<section id="products" class="page">
+<h3>📦 Add New Product</h3>
+<div class="card">
+<label>Product Name</label>
+<input id="pname" placeholder="e.g. Cotton Kurti">
+<label>Purchase Price (₹)</label>
+<input id="pcost" type="number" min="0" placeholder="300">
+<label>Selling Price (₹)</label>
+<input id="pprice" type="number" min="0" placeholder="500">
+<label>Quantity</label>
+<input id="pqty" type="number" min="0" placeholder="20">
+<button class="action" onclick="addProduct()">+ Add Product</button>
+</div>
+<h3>Inventory</h3>
+<div id="productList"></div>
+</section>
+
+<section id="sales" class="page">
+<h3>💰 Record a Sale</h3>
+<div class="card">
+<label>Product Name</label>
+<input id="sname" placeholder="Enter exact product name">
+<label>Quantity Sold</label>
+<input id="sqty" type="number" min="1" placeholder="1">
+<button class="action" onclick="addSale()">Record Sale</button>
+</div>
+<h3>Sales History</h3>
+<div id="salesList"></div>
+</section>
+
+<section id="expenses" class="page">
+<h3>💸 Add Expense</h3>
+<div class="card">
+<label>Expense Description</label>
+<input id="ename" placeholder="e.g. Delivery charges">
+<label>Amount (₹)</label>
+<input id="eamount" type="number" min="0" placeholder="200">
+<button class="action" onclick="addExpense()">Save Expense</button>
+</div>
+<h3>Expense History</h3>
+<div id="expenseList"></div>
+</section>
+
+</main>
+
+<script>
+let products=JSON.parse(localStorage.getItem('bizProducts')||'[]');
+let sales=JSON.parse(localStorage.getItem('bizSales')||'[]');
+let expenses=JSON.parse(localStorage.getItem('bizExpenses')||'[]');
+
+const money=n=>'₹'+Number(n).toLocaleString('en-IN');
+
+function save(){
+localStorage.setItem('bizProducts',JSON.stringify(products));
+localStorage.setItem('bizSales',JSON.stringify(sales));
+localStorage.setItem('bizExpenses',JSON.stringify(expenses));
+render();
+}
+
+function showPage(id,btn){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+btn.classList.add('active');
+}
+
+function addProduct(){
+let name=document.getElementById('pname').value.trim();
+let cost=Number(document.getElementById('pcost').value);
+let price=Number(document.getElementById('pprice').value);
+let qty=Number(document.getElementById('pqty').value);
+
+if(!name||!document.getElementById('pcost').value||
+!document.getElementById('pprice').value||
+!document.getElementById('pqty').value||
+cost<0||price<0||qty<0){
+alert('Please enter valid product details');return;
+}
+
+products.push({id:Date.now(),name,cost,price,qty});
+['pname','pcost','pprice','pqty'].forEach(id=>document.getElementById(id).value='');
+save();
+}
+
+function deleteProduct(id){
+if(confirm('Delete this product?')){
+products=products.filter(p=>p.id!==id);
+save();
+}
+}
+
+function addSale(){
+let name=document.getElementById('sname').value.trim();
+let qty=Number(document.getElementById('sqty').value);
+let p=products.find(x=>x.name.toLowerCase()===name.toLowerCase());
+
+if(!p||!Number.isInteger(qty)||qty<1){
+alert('Enter a valid product and quantity');return;
+}
+if(p.qty<qty){alert('Not enough stock available');return;}
+
+p.qty-=qty;
+sales.push({
+name:p.name,qty,
+total:p.price*qty,
+cost:p.cost*qty,
+date:new Date().toLocaleDateString('en-IN')
+});
+document.getElementById('sname').value='';
+document.getElementById('sqty').value='';
+save();
+}
+
+function addExpense(){
+let name=document.getElementById('ename').value.trim();
+let amount=Number(document.getElementById('eamount').value);
+if(!name||!document.getElementById('eamount').value||amount<=0){
+alert('Enter valid expense details');return;
+}
+expenses.push({name,amount,date:new Date().toLocaleDateString('en-IN')});
+document.getElementById('ename').value='';
+document.getElementById('eamount').value='';
+save();
+}
+
+function render(){
+let revenue=sales.reduce((a,s)=>a+s.total,0);
+let cost=sales.reduce((a,s)=>a+s.cost,0);
+let expense=expenses.reduce((a,e)=>a+e.amount,0);
+let profit=revenue-cost-expense;
+
+document.getElementById('revenue').textContent=money(revenue);
+document.getElementById('expenseTotal').textContent=money(expense);
+document.getElementById('profit').textContent=money(profit);
+document.getElementById('stock').textContent=products.reduce((a,p)=>a+p.qty,0);
+
+document.getElementById('productList').innerHTML=products.length?
+products.map(p=>`<div class="item"><div><b>${escapeHTML(p.name)}</b><small>Price: ${money(p.price)} | Cost: ${money(p.cost)} | Stock: ${p.qty}</small></div><button class="delete" onclick="deleteProduct(${p.id})">Delete</button></div>`).join(''):
+'<p class="empty">No products added yet.</p>';
+
+document.getElementById('salesList').innerHTML=sales.length?
+[...sales].reverse().map(s=>`<div class="item"><div><b>${escapeHTML(s.name)}</b><small>${s.qty} units · ${s.date}</small></div><b>${money(s.total)}</b></div>`).join(''):
+'<p class="empty">No sales recorded yet.</p>';
+
+document.getElementById('expenseList').innerHTML=expenses.length?
+[...expenses].reverse().map(e=>`<div class="item"><div><b>${escapeHTML(e.name)}</b><small>${e.date}</small></div><b>${money(e.amount)}</b></div>`).join(''):
+'<p class="empty">No expenses recorded yet.</p>';
+}
+
+function escapeHTML(s){
+return String(s).replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;',
+'"':'&quot;',"'":'&#39;'
+}[c]));
+}
+
+render();
+</script>
+</body>
+</html>
