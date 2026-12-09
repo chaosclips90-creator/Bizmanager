@@ -1,2 +1,2 @@
 # Bizmanager
-Business Management Anadroid App
+Business Management Android App
